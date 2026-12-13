@@ -91,6 +91,7 @@ func (a *app) askLiked(lib *library, ids []string) {
 			}
 			if changed {
 				bump(lib.likedRev)
+				a.syncTaskbar()
 			}
 		})
 	}()
@@ -134,6 +135,7 @@ func (a *app) toggleLike(tr *music.Track) {
 	id, like := tr.ID, !lib.liked[tr.ID]
 	lib.liked[id] = like
 	bump(lib.likedRev)
+	a.syncTaskbar()
 	liked := *tr
 	send := lib.src.Like
 	if tr.ShowID != "" {
@@ -146,6 +148,7 @@ func (a *app) toggleLike(tr *music.Track) {
 				if lib.liked != nil {
 					lib.liked[id] = !like
 					bump(lib.likedRev)
+					a.syncTaskbar()
 				}
 				a.actionFailed(lib, err, T("That didn't work. Try again later."))
 				return
@@ -169,6 +172,7 @@ func (a *app) likedChanged(lib *library, tr music.Track, like bool) {
 	}
 	lib.likedList = list
 	bump(lib.likedRev)
+	a.syncTaskbar()
 }
 
 // likeCurrent likes the song playing, or unlikes it, from the keyboard (⌘D),

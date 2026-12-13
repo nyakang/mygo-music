@@ -493,6 +493,7 @@ func (a *app) loadLikedPage(lib *library) {
 				lib.liked[page.Tracks[i].ID] = true
 			}
 			bump(lib.likedRev)
+			a.syncTaskbar()
 		})
 	}()
 }
@@ -532,6 +533,7 @@ func (a *app) freshenLiked(lib *library) {
 				}
 			}
 			bump(lib.likedRev)
+			a.syncTaskbar()
 		})
 	}()
 }

@@ -92,6 +92,7 @@ func (a *app) syncPlayer() {
 	tr := pl.Current()
 	ps.track.Set(tr)
 	ps.playing.Set(pl.Playing())
+	a.syncTaskbar()
 	ps.loading.Set(pl.Loading())
 	ps.ready.Set(pl.Ready())
 	ps.err.Set(pl.Err())
@@ -178,6 +179,8 @@ type app struct {
 	pl    *player.Player
 	ps    playerState
 	pal   palette
+
+	taskbar taskbar
 
 	// libs are the sources, the built-in one first, and what the app has of
 	// each. The active one's is embedded: a.mine is what the active source
@@ -572,6 +575,7 @@ func Run() error {
 		})
 		a.setMenu()
 		a.boot()
+	a.initTaskbar()
 		// The notch player is macOS's, over its menu bar: elsewhere it would
 		// hang at the top of the screen as a black box.
 		if runtime.GOOS == "darwin" {

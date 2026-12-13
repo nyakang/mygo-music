@@ -72,6 +72,7 @@ func (a *app) loadAccount(lib *library) {
 				// before they were known are dropped as someone else's.
 				lib.liked = nil
 				bump(lib.likedRev)
+				a.syncTaskbar()
 			case (was == nil) != (acc == nil):
 				a.afterAccount(lib)
 			}
