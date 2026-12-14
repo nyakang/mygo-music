@@ -103,7 +103,7 @@ func TestFragmentedAAC(t *testing.T) {
 	if db := snr(got[prime*2:], whole); db < 20 {
 		t.Errorf("%.1f dB from the whole file", db)
 	}
-	seekLands(t, b, got, 0.05, 0, 1, 4096, 50000, 123457)
+	checkAACSeeks(t, b, got, 0, 1, 4096, 50000, 123457)
 }
 
 // AAC's packets each decode to 1024 frames, whatever its container says they
@@ -119,7 +119,14 @@ func TestAACPacketsOfOtherDurations(t *testing.T) {
 	}
 	binary.BigEndian.PutUint32(b[at:], 1016)
 	got := decodeAll(t, b)
-	for _, frame := range []int64{50000, 100000, 100001} {
+	checkAACSeeks(t, b, got, 50000, 100000, 100001)
+}
+
+// AAC synthesizes random noise, so a single sample could exceed the peak
+// tolerance even when a fragmented stream landed on the right frame.
+func checkAACSeeks(t *testing.T, b []byte, got []float32, frames ...int64) {
+	t.Helper()
+	for _, frame := range frames {
 		s, err := openStream(downloaded(b), 0)
 		if err != nil {
 			t.Fatal(err)
@@ -136,7 +143,10 @@ func TestAACPacketsOfOtherDurations(t *testing.T) {
 				break
 			}
 		}
-		if db := snr(read, got[frame*2:]); db < 20 {
+		if len(read) < 4096 || len(read) > len(got)-int(frame)*2 {
+			t.Fatalf("seek to %d: unexpected sample count %d", frame, len(read))
+		}
+		if db := snr(read, got[frame*2:]); !(db >= 20) {
 			t.Errorf("seek to %d: %.1f dB from decoding straight through", frame, db)
 		}
 	}
