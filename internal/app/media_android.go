@@ -40,10 +40,40 @@ func (a *app) bindMedia() {
 		seek             int
 	}
 	var last state
+	var coverURL string
+	var generation uint64
 	a.mediaSync = func() {
 		var s state
+		var url string
 		if tr := p.Current(); tr != nil {
+			url = tr.Album.ImageURL
 			s = state{tr.Name, tr.ArtistNames(), tr.Source + ":" + tr.ID, p.Duration().Milliseconds(), p.Playing(), p.SeekRev()}
+		}
+		if url != coverURL {
+			coverURL = url
+			generation++
+			if err := c.Artwork(nil); err != nil {
+				log.Print(err)
+			}
+			if url != "" {
+				go func(seq uint64) {
+					img, err := fetchImage(fetchURL(sized(url, 384)))
+					if err != nil {
+						return
+					}
+					_, data, err := shrinkArt(img, 384)
+					if err != nil {
+						return
+					}
+					a.post(func() {
+						if seq == generation {
+							if err := c.Artwork(data); err != nil {
+								log.Print(err)
+							}
+						}
+					})
+				}(generation)
+			}
 		}
 		if s == last {
 			return

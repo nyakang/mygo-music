@@ -2,6 +2,8 @@ package mygo_music.modules.playback
 
 import android.app.*
 import android.content.*
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.*
 import android.media.session.*
 import android.os.*
@@ -15,6 +17,13 @@ private object Bridge : Controls {
     private val main = Handler(Looper.getMainLooper())
     var send: (String, Long) -> Unit = { _, _ -> }
     var service: MusicService? = null
+    var cover: Bitmap? = null
+    override fun artwork(data: ByteArray) {
+        main.post {
+            cover = if (data.isEmpty()) null else BitmapFactory.decodeByteArray(data, 0, data.size)
+            if (cover != null) service?.publish()
+        }
+    }
     var track = Track("", "", 0, 0, false)
     override fun bind(command: (String, Long) -> Unit) { main.post { send = command } }
     override fun update(title:String, artist:String, duration:Long, position:Long, playing:Boolean) {
@@ -94,7 +103,13 @@ class MusicService : Service() {
     }
     fun publish() {
         val t = Bridge.track
-        session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, t.name)
+        session.setMetadata(MediaMetadata.Builder().apply {
+            Bridge.cover?.let {
+                putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it)
+                putBitmap(MediaMetadata.METADATA_KEY_ART, it)
+                putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON, it)
+            }
+        }.putString(MediaMetadata.METADATA_KEY_TITLE, t.name)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, t.artist)
             .putLong(MediaMetadata.METADATA_KEY_DURATION, t.duration).build())
         session.setPlaybackState(PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY or
@@ -105,6 +120,7 @@ class MusicService : Service() {
         val note = Notification.Builder(this, "music").setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle(t.name).setContentText(t.artist).setOnlyAlertOnce(true)
             .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0,1,2))
+        Bridge.cover?.let { note.setLargeIcon(it) }
         packageManager.getLaunchIntentForPackage(packageName)?.let {
             note.setContentIntent(PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE))
         }

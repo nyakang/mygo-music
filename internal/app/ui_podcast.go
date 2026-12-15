@@ -145,11 +145,11 @@ func (a *app) showPage() {
 		}
 		show := d.show
 		a.scrollPage(func() {
-			ui.Row().Style(style.Gap(28), style.Align(style.End), style.Padding(0, 0, 8, 0)).Children(func() {
+			a.detailHeader(8).Children(func() {
 				ui.Box().Style(style.Width(212), style.Height(212), style.Radius(14), style.Shadow(style.BoxShadow{X: 0, Y: 18, Blur: 40, Spread: -10, Color: p.cardShade})).Children(func() {
 					a.coverFill(show.ImageURL, 600, 14)
 				})
-				ui.Column().Style(style.Grow(1), style.Shrink(1), style.MinWidth(0), style.Gap(8)).Children(func() {
+				a.detailText().Children(func() {
 					ui.Text(T("Podcast")).Style(style.FontSize(12), style.FontWeight(600), style.TextColor(p.accent))
 					ui.Text(show.Name).Style(style.FontSize(30), style.FontWeight(800), style.LetterSpacing(-0.6), style.MaxLines(2), style.LineHeight(1.2))
 					// Who publishes it opens their page, if the source has one.
@@ -171,7 +171,7 @@ func (a *app) showPage() {
 					if desc := strings.TrimSpace(show.Description); desc != "" {
 						ui.Text(strings.ReplaceAll(desc, "\n", " ")).Style(style.FontSize(12.5), style.TextColor(p.muted), style.MaxLines(2), style.LineHeight(1.45), style.Margin(2, 0, 0, 0))
 					}
-					ui.Row().Style(style.Gap(10), style.Margin(10, 0, 0, 0)).Children(func() {
+					ui.Row().Style(style.Wrap(a.phone != nil), style.Gap(10), style.Margin(10, 0, 0, 0)).Children(func() {
 						pillButton(iconPlay, T("Play"), p.accent, p.onAccent).Key("play").OnClick(func() {
 							a.playEpisodes(d)
 						})

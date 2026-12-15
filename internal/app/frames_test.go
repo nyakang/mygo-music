@@ -284,3 +284,38 @@ func TestPhoneFrames(t *testing.T) {
 		saveFrame(t, dir, fmt.Sprintf("player-%d.png", size[0]), tt.Image())
 	}
 }
+
+// With MM_FRAMES set, capture the playlist whose desktop cover pushed Shuffle off the phone.
+func TestPhonePlaylistFrame(t *testing.T) {
+	dir := framesDir(t)
+	a := newTestApp()
+	posts(a)
+	a.initPhone()
+	tracks := framesTracks(a)
+	tracks[0].Unavailable = true
+	a.playlists["10"] = &music.Playlist{ID: "10", Name: "Evening Walks", Owner: "Alex", ImageURL: "cover:0", Tracks: tracks}
+	a.route.Set(route{page: pagePlaylist, src: "fake", id: "10"})
+	tt := ui.NewTester(a.view, 320, 700)
+	settled(tt)
+	saveFrame(t, dir, "playlist-phone.png", tt.Image())
+}
+
+// With MM_FRAMES set, capture phone settings at the narrowest supported width.
+func TestPhoneSettingsFrames(t *testing.T) {
+	dir := framesDir(t)
+	for _, section := range []string{"", "general", "playback", "cache", "experiments", "plugins"} {
+		a := newTestApp()
+		posts(a)
+		a.initPhone()
+		a.selectPhoneTab(accountTab)
+		if section == "plugins" {
+			a.route.Set(route{page: pagePlugins, src: "fake"})
+		} else {
+			a.phone.section.Set(section)
+		}
+		tt := ui.NewTester(a.view, 320, 700)
+		tt.SetInsets(32, 0, 16, 0)
+		settled(tt)
+		saveFrame(t, dir, "me-"+section+".png", tt.Image())
+	}
+}

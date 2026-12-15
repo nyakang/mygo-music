@@ -72,11 +72,11 @@ func (a *app) albumHeader(d *albumData) {
 	lib := a.library
 	al := &d.album.Album
 	tracks := d.album.Tracks
-	ui.Row().Style(style.Gap(28), style.Align(style.End), style.Padding(0, 0, 26, 0)).Children(func() {
+	a.detailHeader(26).Children(func() {
 		ui.Box().Style(style.Width(212), style.Height(212), style.Radius(14), style.Shadow(style.BoxShadow{X: 0, Y: 18, Blur: 40, Spread: -10, Color: p.cardShade})).Children(func() {
 			a.coverFill(al.ImageURL, 600, 14)
 		})
-		ui.Column().Style(style.Grow(1), style.Shrink(1), style.MinWidth(0), style.Gap(8)).Children(func() {
+		a.detailText().Children(func() {
 			ui.Text(T("Album")).Style(style.FontSize(12), style.FontWeight(600), style.TextColor(p.accent))
 			ui.Text(al.Name).Style(style.FontSize(30), style.FontWeight(800), style.LetterSpacing(-0.6), style.MaxLines(2), style.LineHeight(1.2))
 			ui.RichText(func() {
@@ -100,7 +100,7 @@ func (a *app) albumHeader(d *albumData) {
 				}
 				ui.Text(sep + strings.Join(meta, " · "))
 			}).Style(style.FontSize(13), style.TextColor(p.muted))
-			ui.Row().Style(style.Gap(10), style.Margin(10, 0, 0, 0)).Children(func() {
+			ui.Row().Style(style.Wrap(a.phone != nil), style.Gap(10), style.Margin(10, 0, 0, 0)).Children(func() {
 				a.playButtons(tracks)
 				if a.can("saveAlbum") {
 					pillButtonDyn(

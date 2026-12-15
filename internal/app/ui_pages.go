@@ -367,11 +367,11 @@ func (a *app) playlistPage() {
 func (a *app) playlistHeader(pl *music.Playlist) {
 	p := a.pal
 	lib := a.library
-	ui.Row().Style(style.Gap(28), style.Align(style.End), style.Padding(0, 0, 26, 0)).Children(func() {
+	a.detailHeader(26).Children(func() {
 		ui.Box().Style(style.Width(212), style.Height(212), style.Radius(14), style.Shadow(style.BoxShadow{X: 0, Y: 18, Blur: 40, Spread: -10, Color: p.cardShade})).Children(func() {
 			a.coverFill(pl.ImageURL, 600, 14)
 		})
-		ui.Column().Style(style.Grow(1), style.Shrink(1), style.MinWidth(0), style.Gap(8)).Children(func() {
+		a.detailText().Children(func() {
 			ui.Text(T("Playlist")).Style(style.FontSize(12), style.FontWeight(600), style.TextColor(p.accent))
 			ui.Text(pl.Name).Style(style.FontSize(30), style.FontWeight(800), style.LetterSpacing(-0.6), style.MaxLines(2), style.LineHeight(1.2))
 			var meta []string
@@ -383,7 +383,7 @@ func (a *app) playlistHeader(pl *music.Playlist) {
 			if d := strings.TrimSpace(pl.Description); d != "" {
 				ui.Text(strings.ReplaceAll(d, "\n", " ")).Style(style.FontSize(12.5), style.TextColor(p.muted), style.MaxLines(2), style.LineHeight(1.45), style.Margin(2, 0, 0, 0))
 			}
-			ui.Row().Style(style.Gap(10), style.Margin(10, 0, 0, 0)).Children(func() {
+			ui.Row().Style(style.Wrap(a.phone != nil), style.Gap(10), style.Margin(10, 0, 0, 0)).Children(func() {
 				a.playButtons(pl.Tracks)
 				ui.Dynamic(func() {
 					lib.mineRev.Get()
@@ -427,7 +427,7 @@ func (a *app) likedPage() {
 	lib := a.library
 	header := func() {
 		p := a.pal
-		ui.Row().Style(style.Gap(28), style.Align(style.End), style.Padding(0, 0, 26, 0)).Children(func() {
+		a.detailHeader(26).Children(func() {
 			ui.Box().Style(
 				style.Width(212), style.Height(212), style.Radius(14),
 				style.Align(style.Center), style.Justify(style.Center),
@@ -435,14 +435,14 @@ func (a *app) likedPage() {
 				style.TextColor(white),
 				ui.GradientFill(ui.LinearGradient{Angle: 135, Oklab: true, From: style.Oklch(0.72, 0.17, 10), To: style.Oklch(0.58, 0.22, 350)}),
 			).Children(func() { ui.Icon(iconHeartFill).Style(style.Width(84), style.Height(84)) })
-			ui.Column().Style(style.Grow(1), style.Shrink(1), style.MinWidth(0), style.Gap(8)).Children(func() {
+			a.detailText().Children(func() {
 				ui.Text(T("Playlist")).Style(style.FontSize(12), style.FontWeight(600), style.TextColor(p.accent))
 				ui.Text(a.builtinTitle("liked")).Style(style.FontSize(30), style.FontWeight(800), style.LetterSpacing(-0.6))
 				if lib.likedPaged.loaded {
 					ui.Text(i18n.Songs(len(lib.likedList))).Style(style.FontSize(13), style.TextColor(p.muted))
 				}
 				if len(lib.likedList) > 0 {
-					ui.Row().Style(style.Gap(10), style.Margin(10, 0, 0, 0)).Children(func() { a.playButtons(lib.likedList) })
+					ui.Row().Style(style.Wrap(a.phone != nil), style.Gap(10), style.Margin(10, 0, 0, 0)).Children(func() { a.playButtons(lib.likedList) })
 				}
 			})
 		})
@@ -704,4 +704,18 @@ func sized(url string, px int) string {
 		return ""
 	}
 	return fmt.Sprintf("%s#%d", url, px)
+}
+
+// On phones give the actions the full width below the cover.
+func (a *app) detailHeader(bottom float32) ui.Element {
+	if a.phone != nil {
+		return ui.Column().Style(style.Width(style.Fill), style.Gap(16), style.Align(style.Center), style.Padding(0, 12, bottom, 12))
+	}
+	return ui.Row().Style(style.Gap(28), style.Align(style.End), style.Padding(0, 0, bottom, 0))
+}
+func (a *app) detailText() ui.Element {
+	if a.phone != nil {
+		return ui.Column().Style(style.Width(style.Fill), style.Gap(8))
+	}
+	return ui.Column().Style(style.Grow(1), style.Shrink(1), style.MinWidth(0), style.Gap(8))
 }

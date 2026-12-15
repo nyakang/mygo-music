@@ -99,6 +99,11 @@ func (a *app) phoneView() {
 	n, p := a.phone, a.pal
 	size := ui.Current().Size()
 	tab := n.tab
+	ui.Watch(a.ps.err.Get, func(msg, _ string) {
+		if msg != "" {
+			a.toast.Set(msg)
+		}
+	})
 	safe := ui.Current().SafeArea()
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(p.bg), s.Dynamic(func() s.Attr {
 		in := safe.Get()
@@ -114,7 +119,13 @@ func (a *app) phoneView() {
 					title = T("Plugins")
 				}
 				if section != "" {
-					title = section
+					a.settingsRev.Get()
+					for _, sec := range a.settingsSections(p) {
+						if sec.id == section {
+							title = sec.title
+							break
+						}
+					}
 				}
 			}
 			ui.Row().Style(s.Height(56), s.Align(s.Center), s.Padding(0, 12), s.Gap(6)).Children(func() {
@@ -182,20 +193,7 @@ func (a *app) phoneView() {
 						a.phoneLibrary()
 						return
 					}
-					if section == "" {
-						a.accountRow()
-						a.phoneRow(iconPlug, T("Plugins"), a.openPlugins)
-					}
-					for _, sec := range a.settingsSections(p) {
-						if sec.id == "agents" || sec.id == "updates" || sec.id == "notch" {
-							continue
-						}
-						if section == "" {
-							a.phoneRow(sec.icon, sec.title, func() { n.section.Set(sec.title); a.pageScroll.ScrollTo(0, 0) })
-						} else if section == sec.title {
-							a.settingsGroup(p, sec, "", "")
-						}
-					}
+					a.phonePreferences(section)
 				})
 			})
 		})
@@ -248,7 +246,12 @@ func (a *app) phoneView() {
 					a.cover(tr.Album.ImageURL, 96, 44, 8)
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 						ui.Text(tr.Name).Style(s.FontSize(15), s.FontWeight(600), s.TextColor(p.text), s.SingleLine(true))
-						ui.Text(tr.ArtistNames()).Style(s.FontSize(12), s.TextColor(p.muted), s.SingleLine(true))
+						ui.Text(func() string {
+							if msg := a.ps.err.Get(); msg != "" {
+								return msg
+							}
+							return tr.ArtistNames()
+						}).Style(s.FontSize(12), s.TextColor(p.muted), s.SingleLine(true))
 					})
 				})
 				playButton(a.ps.playing.Get, 24, p.text).Style(s.Width(48), s.Height(48)).OnClick(a.pl.TogglePlay)

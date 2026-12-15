@@ -5,6 +5,7 @@ package playback
 //
 //mygo:native
 type Controls interface {
+	Artwork(data []byte) error
 	Bind(command func(string, int64)) error
 	Update(title, artist string, duration, position int64, playing bool) error
 }

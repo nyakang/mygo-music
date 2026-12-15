@@ -207,11 +207,11 @@ func (a *app) artistHeader(d *artistData) {
 	ar := &d.page.Artist
 	songs := d.page.Tracks
 	lib := a.library
-	ui.Row().Style(style.Gap(28), style.Align(style.End), style.Padding(0, 0, 8, 0)).Children(func() {
+	a.detailHeader(8).Children(func() {
 		ui.Box().Style(style.Width(artistPhotoSize), style.Height(artistPhotoSize), style.Radius(artistPhotoSize/2), style.Shadow(style.BoxShadow{X: 0, Y: 18, Blur: 40, Spread: -10, Color: p.cardShade})).Children(func() {
 			a.coverFill(ar.ImageURL, 600, artistPhotoSize/2)
 		})
-		ui.Column().Style(style.Grow(1), style.Shrink(1), style.MinWidth(0), style.Gap(8)).Children(func() {
+		a.detailText().Children(func() {
 			ui.Text(T("Artist")).Style(style.FontSize(12), style.FontWeight(600), style.TextColor(p.accent))
 			ui.Text(ar.Name).Style(style.FontSize(30), style.FontWeight(800), style.LetterSpacing(-0.6), style.MaxLines(2), style.LineHeight(1.2))
 			var meta []string
@@ -224,7 +224,7 @@ func (a *app) artistHeader(d *artistData) {
 				meta = append(meta, Tf("%d albums", n))
 			}
 			ui.Text(strings.Join(meta, " · ")).Style(style.FontSize(13), style.TextColor(p.muted))
-			ui.Row().Style(style.Gap(10), style.Margin(10, 0, 0, 0)).Children(func() {
+			ui.Row().Style(style.Wrap(a.phone != nil), style.Gap(10), style.Margin(10, 0, 0, 0)).Children(func() {
 				if len(songs) > 0 {
 					a.playButtons(songs)
 				}
@@ -272,9 +272,9 @@ func (a *app) artistHeader(d *artistData) {
 }
 
 func (a *app) artistHeaderSkeleton(s shimmer) {
-	ui.Row().Style(style.Gap(28), style.Align(style.End), style.Padding(0, 0, 8, 0)).Children(func() {
+	a.detailHeader(8).Children(func() {
 		s.bone(artistPhotoSize/2).Style(style.Width(artistPhotoSize), style.Height(artistPhotoSize))
-		ui.Column().Style(style.Grow(1), style.Shrink(1), style.MinWidth(0), style.Gap(8)).Children(func() {
+		a.detailText().Children(func() {
 			s.text(12, 1.3).Style(style.Width(24))
 			s.text(30, 1.2).Style(style.Width(style.Percent(32)))
 			s.text(13, 1.3).Style(style.Width(160))
@@ -282,7 +282,7 @@ func (a *app) artistHeaderSkeleton(s shimmer) {
 				s.text(12.5, 1.45).Style(style.Width(style.Percent(78)))
 				s.text(12.5, 1.45).Style(style.Width(style.Percent(52)))
 			})
-			ui.Row().Style(style.Gap(10), style.Margin(10, 0, 0, 0)).Children(func() {
+			ui.Row().Style(style.Wrap(a.phone != nil), style.Gap(10), style.Margin(10, 0, 0, 0)).Children(func() {
 				s.bone(18).Style(style.Width(92), style.Height(36))
 				s.bone(18).Style(style.Width(120), style.Height(36))
 			})

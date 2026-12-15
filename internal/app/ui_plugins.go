@@ -633,6 +633,20 @@ func (a *app) pluginFrame(p palette, lib *library, enabledFn func() bool, tile, 
 	})
 
 	card.Children(func() {
+		if a.phone != nil {
+			ui.Column().Style(style.Padding(16), style.Gap(12)).Children(func() {
+				ui.Row().Style(style.Gap(12), style.Align(style.Center)).Children(func() {
+					ui.Box().Style(style.NoShrink(true), ui.LiveOpacity(fadeFn)).Children(tile)
+					ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(4), ui.LiveOpacity(fadeFn)).Children(about)
+				})
+				ui.Row().Style(style.Wrap(true), style.Gap(10), style.MinHeight(48), style.Align(style.Center), style.Justify(style.End)).Children(controls)
+			})
+			ui.Show(showBody, func() {
+				ui.Box().Style(style.Height(1), style.Background(p.hairline))
+				ui.Column().Style(style.Padding(16), style.Gap(16)).Children(body)
+			})
+			return
+		}
 		ui.Row().Style(style.Padding(14, 16), style.Gap(12), style.Align(style.Center), style.MinHeight(pluginTileSize+28)).Children(func() {
 			ui.Box().Style(style.NoShrink(true), ui.LiveOpacity(fadeFn)).Children(tile)
 			ui.Column().Style(style.Grow(1), style.Shrink(1), style.MinWidth(0), style.Gap(3), ui.LiveOpacity(fadeFn)).Children(about)
