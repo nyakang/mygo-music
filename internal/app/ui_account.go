@@ -2,6 +2,8 @@ package app
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"runtime"
 	"time"
 
@@ -15,13 +17,37 @@ import (
 
 // mygoOpenFolders asks for folders of music with the native dialog.
 func mygoOpenFolders(a *app) ([]string, error) {
-	return mygo.Dialog.Open(mygo.OpenDialogOptions{
+	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 		Title:             T("Add a Music Folder"),
 		ButtonLabel:       T("Add"),
 		Directory:         true,
 		Multiple:          true,
 		CreateDirectories: false,
 	})
+	if runtime.GOOS != "android" || err != nil || len(paths) == 0 {
+		return paths, err
+	}
+	// MyGo copies SAF trees to cacheDir/picked. Keep these copies in
+	// private storage so cache eviction cannot invalidate the library.
+	root := userDataDir("imports")
+	if err := os.MkdirAll(root, 0700); err != nil {
+		return nil, err
+	}
+	for i, path := range paths {
+		if filepath.Base(filepath.Dir(filepath.Dir(path))) != "picked" {
+			return nil, fmt.Errorf("unexpected Android import location")
+		}
+		dir, err := os.MkdirTemp(root, "music-")
+		if err != nil {
+			return nil, err
+		}
+		dst := filepath.Join(dir, filepath.Base(path))
+		if err := os.Rename(path, dst); err != nil {
+			return nil, err
+		}
+		paths[i] = dst
+	}
+	return paths, nil
 }
 
 // signInDialog is signing in to a source. The source does it its own way, in

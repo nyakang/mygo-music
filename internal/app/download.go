@@ -1,7 +1,9 @@
 package app
 
 import (
+	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -16,6 +18,14 @@ import (
 // suggesting name in their Downloads folder, and returns the path, or "" if
 // they didn't pick one. It blocks, so it runs on a goroutine; tests replace it.
 var saveSongAs = func(a *app, name string) string {
+	if runtime.GOOS == "android" {
+		dir := userDataDir("downloads")
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			a.post(func() { a.toast.Set(err.Error()) })
+			return ""
+		}
+		return filepath.Join(dir, name)
+	}
 	dir, _ := mygo.App.Path(mygo.PathDownloads)
 	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
 		Parent:            a.win,
@@ -61,6 +71,11 @@ func (a *app) download(tr music.Track) {
 			if err != nil {
 				a.actionFailed(lib, err, T("Couldn't download this song"))
 				return
+			}
+			if runtime.GOOS == "android" && a.local != nil {
+				a.local.AddFolders(filepath.Dir(path))
+				a.local.Rescan()
+				bump(a.localRev)
 			}
 			a.toast.Set(Tf("Downloaded %s", tr.Name))
 		})
