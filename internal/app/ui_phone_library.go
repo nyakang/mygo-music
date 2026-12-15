@@ -71,10 +71,21 @@ func (a *app) phoneHome() {
 	})
 }
 
+const (
+	phoneTrackHeight = 66
+	phoneTrackCover  = 48
+)
+
+var phoneTrackStyle = s.Of(s.Height(phoneTrackHeight), s.Gap(12), s.Padding(0, 8), s.Align(s.Center))
+
+func phoneTrackText() ui.Element {
+	return ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4))
+}
+
 func (a *app) phoneTrack(tr *music.Track, pid string, playing func() bool) {
 	p := a.pal
-	a.cover(tr.Album.ImageURL, 108, 48, 8)
-	ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
+	a.cover(tr.Album.ImageURL, 108, phoneTrackCover, 8)
+	phoneTrackText().Children(func() {
 		ui.Text(tr.Name).Style(s.FontSize(16), s.FontWeight(500), s.SingleLine(true), s.TextColor(func() s.Color {
 			if playing() {
 				return p.accent

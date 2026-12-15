@@ -285,19 +285,36 @@ func TestPhoneFrames(t *testing.T) {
 	}
 }
 
-// With MM_FRAMES set, capture the playlist whose desktop cover pushed Shuffle off the phone.
+// The loading playlist used desktop columns and drew rows behind the phone's bottom bar.
 func TestPhonePlaylistFrame(t *testing.T) {
 	dir := framesDir(t)
-	a := newTestApp()
-	posts(a)
-	a.initPhone()
-	tracks := framesTracks(a)
-	tracks[0].Unavailable = true
-	a.playlists["10"] = &music.Playlist{ID: "10", Name: "Evening Walks", Owner: "Alex", ImageURL: "cover:0", Tracks: tracks}
-	a.route.Set(route{page: pagePlaylist, src: "fake", id: "10"})
-	tt := ui.NewTester(a.view, 320, 700)
-	settled(tt)
-	saveFrame(t, dir, "playlist-phone.png", tt.Image())
+	capture := func(name string, w, h float32, mini bool) {
+		a := newTestApp()
+		posts(a)
+		a.initPhone()
+		tracks := framesTracks(a)
+		tracks[0].Unavailable = true
+		a.loadingPl["10"] = true
+		a.route.Set(route{page: pagePlaylist, src: "fake", id: "10"})
+		if mini {
+			a.pl.Cue(tracks[3:])
+			delete(a.caps, "savePlaylist")
+		}
+		tt := ui.NewTester(a.view, w, h)
+		if mini {
+			tt.SetDark(true)
+			tt.SetInsets(44, 0, 24, 0)
+		}
+		settled(tt)
+		saveFrame(t, dir, name+"-loading.png", tt.Image())
+		delete(a.loadingPl, "10")
+		a.playlists["10"] = &music.Playlist{ID: "10", Name: "Evening Walks", Owner: "Alex", ImageURL: "cover:0", Tracks: tracks}
+		bump(a.plRev)
+		settled(tt)
+		saveFrame(t, dir, name+".png", tt.Image())
+	}
+	capture("playlist-phone", 320, 700, false)
+	capture("playlist-phone-mini", 392, 872, true)
 }
 
 // With MM_FRAMES set, capture phone settings at the narrowest supported width.

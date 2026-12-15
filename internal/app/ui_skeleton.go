@@ -5,6 +5,8 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
+	"mygo-music/internal/music"
 )
 
 // Skeletons stand in for what is loading: gray blocks in its shape, which
@@ -146,14 +148,22 @@ func (a *app) trackSkeleton(s shimmer, covers bool, header func()) {
 	w := sz.Peek().Width
 	h := sz.Peek().Height
 	wide := w-sidebarWidth > 820
+	rowHeight := float32(54)
+	if a.phone != nil {
+		rowHeight = phoneTrackHeight
+	}
 	top, bottom := a.insets()
 	ui.Column().Key("skeleton").Style(
-		style.Grow(1),
+		style.Grow(1), style.Basis(0), style.MinHeight(0), style.Overflow(style.Clip),
 		style.Padding(top+pageGap, pagePad-12, bottom+32, pagePad-12),
 	).Children(func() {
-		header()
-		for i := range max(8, int(h/54)) {
-			ui.Row().Key(i).Style(style.Height(54), style.NoShrink(true), style.Padding(0, 12, 0, 12), style.Gap(14), style.Align(style.Center)).Children(func() {
+		ui.Column().Style(style.NoShrink(true)).Children(header)
+		for i := range max(8, int(h/rowHeight)) {
+			if a.phone != nil {
+				s.phoneTrack(i)
+				continue
+			}
+			ui.Row().Key(i).Style(style.Height(rowHeight), style.NoShrink(true), style.Padding(0, 12, 0, 12), style.Gap(14), style.Align(style.Center)).Children(func() {
 				ui.Box().Style(style.Width(26), style.Align(style.Center), style.Justify(style.Center)).Children(func() { s.text(13, 1.3).Style(style.Width(12)) })
 				if covers {
 					s.bone(6).Style(style.Width(38), style.Height(38))
@@ -174,21 +184,64 @@ func (a *app) trackSkeleton(s shimmer, covers bool, header func()) {
 	})
 }
 
+// Phone rows always show the cover, even on album pages.
+func (s shimmer) phoneTrack(i int) {
+	ui.Row().Key(i).Style(phoneTrackStyle, style.NoShrink(true)).Children(func() {
+		s.bone(8).Style(style.Width(phoneTrackCover), style.Height(phoneTrackCover))
+		phoneTrackText().Children(func() {
+			s.text(16, 1.3).Style(style.Width(style.Percent(boneWidth(i))))
+			s.text(13, 1.3).Style(style.Width(style.Percent(boneWidth(i+5) * 0.8)))
+		})
+		ui.Row().Style(style.Width(48), style.Justify(style.Center), style.Gap(3)).Children(func() {
+			for range 3 {
+				s.bone(1.5).Style(style.Width(3), style.Height(3))
+			}
+		})
+	})
+}
+
+// A font can make a line taller than its requested height, shifting all rows below the header.
+func (s shimmer) headerLine(size float32, weight style.Weight, lineHeight float32) ui.Element {
+	line := ui.ShapeText("M", style.Of(style.FontSize(size), style.FontWeight(weight), style.LineHeight(lineHeight)), 0)
+	return s.text(size, line.Height/size)
+}
+
+// Match pillButton's padding, icon and gap so translated actions wrap at the same width.
+func (s shimmer) pill(label string) {
+	text := ui.ShapeText(label, style.Of(style.FontSize(14), style.FontWeight(600)), 0)
+	s.bone(18).Style(style.Width(2*18+14+8+text.Width), style.Height(36))
+}
+
 // playlistHeaderSkeleton is playlistHeader while the playlist loads.
 func (a *app) playlistHeaderSkeleton(s shimmer) {
-	ui.Row().Style(style.Gap(28), style.Align(style.End), style.Padding(0, 0, 26, 0)).Children(func() {
+	a.detailHeader(26).Children(func() {
 		s.bone(14).Style(style.Width(212), style.Height(212))
-		ui.Column().Style(style.Grow(1), style.Shrink(1), style.MinWidth(0), style.Gap(8)).Children(func() {
-			s.text(12, 1.3).Style(style.Width(36))
-			s.text(30, 1.2).Style(style.Width(style.Percent(48)))
-			s.text(13, 1.3).Style(style.Width(180))
-			ui.Column().Style(style.Margin(2, 0, 0, 0)).Children(func() {
-				s.text(12.5, 1.45).Style(style.Width(style.Percent(78)))
-				s.text(12.5, 1.45).Style(style.Width(style.Percent(52)))
-			})
-			ui.Row().Style(style.Gap(10), style.Margin(10, 0, 0, 0)).Children(func() {
-				s.bone(18).Style(style.Width(92), style.Height(36))
-				s.bone(18).Style(style.Width(120), style.Height(36))
+		a.detailText().Children(func() {
+			s.headerLine(12, 600, 0).Style(style.Width(36))
+			s.headerLine(30, 800, 1.2).Style(style.Width(style.Percent(48)))
+			s.headerLine(13, 400, 0).Style(style.Width(180))
+			// On phones, reserving space for an optional description pushes the whole list down.
+			if a.phone == nil {
+				ui.Column().Style(style.Margin(2, 0, 0, 0)).Children(func() {
+					s.text(12.5, 1.45).Style(style.Width(style.Percent(78)))
+					s.text(12.5, 1.45).Style(style.Width(style.Percent(52)))
+				})
+			}
+			a.detailActions().Children(func() {
+				s.pill(T("Play"))
+				s.pill(T("Shuffle"))
+				r := a.route.Peek()
+				if a.phone == nil || r.page != pagePlaylist {
+					return
+				}
+				pl := &music.Playlist{ID: r.id}
+				if a.savable(pl) {
+					label := TC("Save", "library")
+					if a.isSaved(pl) {
+						label = T("Saved")
+					}
+					s.pill(label)
+				}
 			})
 		})
 	})

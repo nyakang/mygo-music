@@ -383,7 +383,7 @@ func (a *app) playlistHeader(pl *music.Playlist) {
 			if d := strings.TrimSpace(pl.Description); d != "" {
 				ui.Text(strings.ReplaceAll(d, "\n", " ")).Style(style.FontSize(12.5), style.TextColor(p.muted), style.MaxLines(2), style.LineHeight(1.45), style.Margin(2, 0, 0, 0))
 			}
-			ui.Row().Style(style.Wrap(a.phone != nil), style.Gap(10), style.Margin(10, 0, 0, 0)).Children(func() {
+			a.detailActions().Children(func() {
 				a.playButtons(pl.Tracks)
 				ui.Dynamic(func() {
 					lib.mineRev.Get()
@@ -617,7 +617,7 @@ func (a *app) trackRow(tracks []music.Track, i int, covers bool, pid string) {
 		hoverColor100,
 	).FocusRing(false).Label(tr.Name).ContextMenu(a.songItems(tr, pid))
 	if a.phone != nil {
-		row.Style(style.Height(66), style.Gap(12), style.Padding(0, 8))
+		row.Style(phoneTrackStyle)
 	}
 	row.OnHover(func(in bool) { hovered.Set(in) })
 	if tr.Unavailable {
@@ -718,4 +718,8 @@ func (a *app) detailText() ui.Element {
 		return ui.Column().Style(style.Width(style.Fill), style.Gap(8))
 	}
 	return ui.Column().Style(style.Grow(1), style.Shrink(1), style.MinWidth(0), style.Gap(8))
+}
+
+func (a *app) detailActions() ui.Element {
+	return ui.Row().Style(style.Wrap(a.phone != nil), style.Gap(10), style.Margin(10, 0, 0, 0))
 }
