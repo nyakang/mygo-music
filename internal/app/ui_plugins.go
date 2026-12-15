@@ -146,7 +146,7 @@ func (a *app) pluginsPage() {
 		style.Padding(top+pageGap, pagePad, bottom+48, pagePad),
 	).ScrollbarInsets(style.Pad(top, 0, bottom, 0)).Children(func() {
 		ui.Row().Style(style.Align(style.Center), style.Gap(12), style.Margin(0, 0, 18, 0)).Children(func() {
-			ui.Text(T("Plugins")).Style(style.FontSize(30), style.FontWeight(700), style.LetterSpacing(-0.6), style.Grow(1), style.Shrink(1), style.MinWidth(0), style.SingleLine(true))
+			ui.Text(T("Plugins")).Style(style.FontSize(min(30, pagePad+3)), style.FontWeight(700), style.LetterSpacing(-0.6), style.Grow(1), style.Shrink(1), style.MinWidth(0), style.SingleLine(true))
 			initTab := 0
 			if isCommunity.Peek() {
 				initTab = 1

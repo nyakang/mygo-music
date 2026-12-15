@@ -2,6 +2,7 @@ package i18n
 
 // zhCN is the app's text in Simplified Chinese, by its English.
 var zhCN = map[string]string{
+	"Me":                           "我的",
 	"%.1f GB used":                 "已用 %.1f GB",
 	"%d MB used":                   "已用 %d MB",
 	"%d albums":                    "%d 张专辑",
@@ -27,6 +28,7 @@ var zhCN = map[string]string{
 	"About":                                  "简介",
 	"About %s":                               "关于%s",
 	"About This Episode":                     "节目简介",
+	"Library":                                "音乐库",
 	"Account":                                "账户",
 	"Add":                                    "添加",
 	"Add Folder…":                            "添加文件夹…",

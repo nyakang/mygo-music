@@ -1,0 +1,60 @@
+package app
+
+import (
+	"log"
+	"mygo-music/modules/playback"
+	"time"
+)
+
+func (a *app) bindMedia() {
+	c, err := playback.NewControls()
+	if err != nil {
+		log.Print(err)
+		return
+	}
+	p := a.pl
+	err = c.Bind(func(action string, ms int64) {
+		a.post(func() {
+			switch action {
+			case "play", "pause":
+				if p.Playing() != (action == "play") {
+					p.TogglePlay()
+				}
+			case "prev":
+				p.Prev()
+			case "next":
+				p.Next()
+			case "seek":
+				p.Seek(time.Duration(ms) * time.Millisecond)
+			}
+		})
+	})
+	if err != nil {
+		log.Print(err)
+		return
+	}
+	type state struct {
+		name, artist, id string
+		duration         int64
+		playing          bool
+		seek             int
+	}
+	var last state
+	a.mediaSync = func() {
+		var s state
+		if tr := p.Current(); tr != nil {
+			s = state{tr.Name, tr.ArtistNames(), tr.Source + ":" + tr.ID, p.Duration().Milliseconds(), p.Playing(), p.SeekRev()}
+		}
+		if s == last {
+			return
+		}
+		if err := c.Update(s.name, s.artist, s.duration, p.Position().Milliseconds(), s.playing); err != nil {
+			log.Print(err)
+			return
+		}
+		last = s
+	}
+}
+
+const pagePad = 16
+const sidebarWidth = 0

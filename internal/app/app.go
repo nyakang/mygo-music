@@ -103,6 +103,9 @@ func (a *app) syncPlayer() {
 	pos := pl.Position()
 	ps.pos.Set(pos)
 	ps.dur.Set(pl.Duration())
+	if a.mediaSync != nil {
+		a.mediaSync()
+	}
 	seekGen := pl.SeekRev()
 	if pos != prevPos || seekGen != ps.lastSeekRev || !sameTrack(prevTrack, tr) {
 		ps.lastSeekRev = seekGen
@@ -172,6 +175,9 @@ type route struct {
 // app is the state both windows show. Everything in it is read and changed
 // on the main thread: by the views, and by goroutines through post.
 type app struct {
+	mediaSync func()
+	phone *phoneState
+
 	win   *mygo.Window
 	notch *notch
 	tray  *mygo.Tray // the icon in the menu bar or notification area, while it shows
@@ -185,7 +191,7 @@ type app struct {
 	// libs are the sources, the built-in one first, and what the app has of
 	// each. The active one's is embedded: a.mine is what the active source
 	// lists, and what comes back from a goroutine goes to the library it asked.
-	libs    []*library
+	libs []*library
 	*library
 	libSig  *ui.Signal[*library]
 	libsRev *ui.Signal[int]
@@ -201,7 +207,7 @@ type app struct {
 	installer pluginInstaller // installing and updating plugins
 	// agentSetups are which coding agents have MyGo Music, for the settings.
 	agentSetups agentSetups
-	community communityState  // the plugins others made, for the Plugins page
+	community   communityState // the plugins others made, for the Plugins page
 	// links are the app's links opened before its window was made, macOS
 	// handing over the one it was started with first.
 	links []string
@@ -220,15 +226,15 @@ type app struct {
 	// to open over: the settings window's, if asked there. Set on the main
 	// thread, read on the plugin's.
 	signInOver      *atomic.Pointer[mygo.Window]
-	naming          nameDialog                   // the name of a playlist asked for
-	deleting        deleteDialog                 // whether to delete a playlist, asked
-	toast           *ui.Signal[string]           // a message to show once
-	dailySpin       spinState                    // the record on the feature card
-	dailyBars       barState                     // the bars on its play button
+	naming          nameDialog                    // the name of a playlist asked for
+	deleting        deleteDialog                  // whether to delete a playlist, asked
+	toast           *ui.Signal[string]            // a message to show once
+	dailySpin       spinState                     // the record on the feature card
+	dailyBars       barState                      // the bars on its play button
 	settingText     map[string]*ui.Signal[string] // the settings of sources, as being typed
-	settingEdits    map[string]*settingEdit      // pending typed-setting saves, main thread only
-	settingSaves    map[*library]<-chan struct{} // source save order, main thread only
-	settingPending  map[string]*settingWrite     // last queued value per source/key
+	settingEdits    map[string]*settingEdit       // pending typed-setting saves, main thread only
+	settingSaves    map[*library]<-chan struct{}  // source save order, main thread only
+	settingPending  map[string]*settingWrite      // last queued value per source/key
 	settingEditsRev *ui.Signal[int]
 
 	// Where the page and the sidebar are scrolled, kept while Now Playing
@@ -311,45 +317,45 @@ type app struct {
 // newApp initializes an app with all its reactive signals and scroll states.
 func newApp() *app {
 	a := &app{
-		pal:              appPalette,
-		ps:               newPlayerState(),
-		libSig:           ui.NewSignal[*library](nil),
-		libsRev:          ui.NewSignal(0),
-		route:            ui.NewSignal(route{}),
-		historyRev:       ui.NewSignal(0),
-		accountOpen:      ui.NewSignal(false),
-		signInOver:       new(atomic.Pointer[mygo.Window]),
-		toast:            ui.NewSignal(""),
-		settingText:      map[string]*ui.Signal[string]{},
-		settingEditsRev:  ui.NewSignal(0),
-		pageScroll:       ui.NewScrollState(),
-		navScroll:        ui.NewScrollState(),
-		pageBottomPad:    ui.NewSignal(float32(32)),
-		settingsScroll:   ui.NewScrollState(),
-		mineCollapsed:    ui.NewSignal(false),
-		savedCollapsed:   ui.NewSignal(false),
-		query:            ui.NewSignal(""),
-		settingsPage:     ui.NewSignal(""),
-		settingsQuery:    ui.NewSignal(""),
-		nowPlaying:       ui.NewSignal(false),
-		npT:              ui.NewSignal(float32(0)),
-		npShift:          ui.NewSignal(float32(0)),
-		npHeld:           ui.NewSignal(false),
-		npStill:          ui.NewSignal(false),
-		npPane:           ui.NewSignal(0),
-		lyricScroll:      ui.NewScrollState(),
-		lyricAt:          -1,
-		queueAt:          -1,
-		radioStarting:    ui.NewSignal(""),
-		stationAt:        ui.NewSignal(0),
-		volume:           ui.NewSignal(0.8),
-		volumeOpen:       ui.NewSignal(false),
-		underTop:         ui.NewSignal(false),
-		underBottom:      ui.NewSignal(false),
-		settingsRev:      ui.NewSignal(0),
-		updaterRev:       ui.NewSignal(0),
-		localRev:         ui.NewSignal(0),
-		cacheUsed:        ui.NewSignal(int64(-1)),
+		pal:             appPalette,
+		ps:              newPlayerState(),
+		libSig:          ui.NewSignal[*library](nil),
+		libsRev:         ui.NewSignal(0),
+		route:           ui.NewSignal(route{}),
+		historyRev:      ui.NewSignal(0),
+		accountOpen:     ui.NewSignal(false),
+		signInOver:      new(atomic.Pointer[mygo.Window]),
+		toast:           ui.NewSignal(""),
+		settingText:     map[string]*ui.Signal[string]{},
+		settingEditsRev: ui.NewSignal(0),
+		pageScroll:      ui.NewScrollState(),
+		navScroll:       ui.NewScrollState(),
+		pageBottomPad:   ui.NewSignal(float32(32)),
+		settingsScroll:  ui.NewScrollState(),
+		mineCollapsed:   ui.NewSignal(false),
+		savedCollapsed:  ui.NewSignal(false),
+		query:           ui.NewSignal(""),
+		settingsPage:    ui.NewSignal(""),
+		settingsQuery:   ui.NewSignal(""),
+		nowPlaying:      ui.NewSignal(false),
+		npT:             ui.NewSignal(float32(0)),
+		npShift:         ui.NewSignal(float32(0)),
+		npHeld:          ui.NewSignal(false),
+		npStill:         ui.NewSignal(false),
+		npPane:          ui.NewSignal(0),
+		lyricScroll:     ui.NewScrollState(),
+		lyricAt:         -1,
+		queueAt:         -1,
+		radioStarting:   ui.NewSignal(""),
+		stationAt:       ui.NewSignal(0),
+		volume:          ui.NewSignal(0.8),
+		volumeOpen:      ui.NewSignal(false),
+		underTop:        ui.NewSignal(false),
+		underBottom:     ui.NewSignal(false),
+		settingsRev:     ui.NewSignal(0),
+		updaterRev:      ui.NewSignal(0),
+		localRev:        ui.NewSignal(0),
+		cacheUsed:       ui.NewSignal(int64(-1)),
 	}
 	a.signIn.open = ui.NewSignal(false)
 	a.signIn.rev = ui.NewSignal(0)
@@ -522,11 +528,13 @@ func Run() error {
 	// Opening the app again shows the running one's window: Linux and
 	// Windows would start another, with a second tray icon. Asked before
 	// anything else, so the second one touches no data on its way out.
-	if !mygo.App.RequestSingleInstanceLock() {
+	if runtime.GOOS != "android" && !mygo.App.RequestSingleInstanceLock() {
 		return nil
 	}
 	a := newApp()
-	a.useUpdater(i18n.Resolve(loadSettings().Language, systemLanguages()))
+	if runtime.GOOS != "android" {
+		a.useUpdater(i18n.Resolve(loadSettings().Language, systemLanguages()))
+	}
 	mygo.App.WhenReady(func() {
 		a.settings = loadSettings()
 		a.settings.applyAppearance()
@@ -578,6 +586,17 @@ func Run() error {
 			BackgroundColor:      "light-dark(#ffffff, #141416)",
 			Content:              ui.View(a.view),
 		})
+		if runtime.GOOS == "android" {
+			a.bindMedia()
+			a.boot()
+			a.win.OnHide(a.saveSession)
+			a.win.OnFocus(a.freshenHome)
+			for _, link := range a.links {
+				a.openLink(link)
+			}
+			a.links = nil
+			return
+		}
 		a.setMenu()
 		a.boot()
 		a.initTaskbar()

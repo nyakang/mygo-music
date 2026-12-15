@@ -440,7 +440,11 @@ func (a *app) transport(color, dim, on style.Color, size float32) {
 
 func (a *app) transportDyn(color, dim style.Color, on func() style.Color, size float32) {
 	pl := a.pl
-	ui.Row().Style(style.Gap(size*0.5), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+	row := ui.Row().Style(style.Gap(size*0.5), style.Align(style.Center), style.Justify(style.Center))
+	if a.phone != nil {
+		row.Style(style.Height(68), style.Gap(8), style.Justify(style.SpaceBetween), style.MaxWidth(388), style.Width(style.Fill), style.AlignSelf(style.Center))
+	}
+	row.Children(func() {
 		iconButtonDyn(
 			func() *ui.SVG { return iconShuffle },
 			size*0.62,

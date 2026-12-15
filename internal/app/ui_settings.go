@@ -20,6 +20,10 @@ import (
 
 // openSettings shows the settings window, opening it the first time.
 func (a *app) openSettings() {
+	if a.phone != nil {
+		a.selectPhoneTab(accountTab)
+		return
+	}
 	if a.win == nil {
 		return // no app to show a window in, as in tests
 	}

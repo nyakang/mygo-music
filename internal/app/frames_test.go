@@ -263,3 +263,24 @@ func TestRetroPlayerFrames(t *testing.T) {
 		}
 	}
 }
+
+// With MM_FRAMES set, save the library and expanded player at phone and landscape sizes.
+func TestPhoneFrames(t *testing.T) {
+	dir := framesDir(t)
+	for _, size := range [][2]int{{320, 640}, {360, 800}, {390, 844}, {412, 915}, {600, 900}, {844, 390}} {
+		a := newTestApp()
+		posts(a)
+		a.initPhone()
+		a.mine = []music.Playlist{{ID: "1", Name: "Evening Walks", ImageURL: "cover:0", Mine: true}, {ID: "2", Name: "Piano", ImageURL: "cover:1", Mine: true}}
+		a.pl.Cue(framesTracks(a))
+		a.pl.SetLyrics(nil)
+		a.selectPhoneTab(libraryTab)
+		tt := ui.NewTester(a.view, float32(size[0]), float32(size[1]))
+		tt.SetInsets(36, 0, 20, 0)
+		settled(tt)
+		saveFrame(t, dir, fmt.Sprintf("library-%d.png", size[0]), tt.Image())
+		a.nowPlaying.Set(true)
+		settled(tt)
+		saveFrame(t, dir, fmt.Sprintf("player-%d.png", size[0]), tt.Image())
+	}
+}

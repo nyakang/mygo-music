@@ -11,14 +11,15 @@ import (
 	"mygo-music/internal/music"
 )
 
-const sidebarWidth = 232
-
 func (a *app) view() {
 	c := ui.Current()
 	c.SetThemes(appThemes())
 	a.pal = appPalette
 	p := a.pal
 
+	if runtime.GOOS == "android" || a.phone != nil {
+		a.initPhone()
+	}
 	a.shortcuts()
 	a.watchPlaybackClock()
 
@@ -34,6 +35,10 @@ func (a *app) view() {
 
 	vib := c.Vibrancy()
 	c.Root().Style(s.Dynamic(func() s.Attr {
+		if a.phone != nil {
+			// Draw both backgrounds edge to edge. Each page insets only its controls.
+			return s.Of(s.Padding(0), s.Background(p.bg))
+		}
 		if vib.Get() {
 			return s.Background(s.Transparent)
 		}
@@ -67,6 +72,10 @@ func (a *app) view() {
 		return a.nowPlaying.Get() && a.ps.track.Get() != nil
 	})
 	ui.Watch(npOpen.Get, func(open, _ bool) {
+		if a.phone != nil {
+			phoneBars(open)
+			return
+		}
 		a.syncNPButtons(open)
 	})
 
@@ -94,6 +103,12 @@ func (a *app) view() {
 	})
 
 	root.Children(func() {
+		if runtime.GOOS == "android" || a.phone != nil {
+			ui.Show(func() bool { return !npCovered.Get() }, a.phoneView)
+			a.nowPlayingLayer(npOpen)
+			a.phoneSheets()
+			return
+		}
 		page := ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch))
 		page.Children(func() {
 			ui.Show(func() bool { return !npCovered.Get() }, func() {
@@ -162,6 +177,13 @@ func (a *app) watchPlaybackClock() {
 func (a *app) shortcuts() {
 	// The side buttons of a mouse, the keys of keyboards that have them
 	// and swipes between pages, and the keys of Music.
+	if a.phone != nil {
+		ui.Show(func() bool {
+			return !a.nowPlaying.Get() && (a.phone.tab.Get() != homeTab || a.route.Get().page != pageHome)
+		}, func() {
+			ui.Shortcut(0, ui.KeyEscape, a.back)
+		})
+	}
 	ui.Shortcut(0, ui.KeyBack, a.back)
 	ui.Shortcut(0, ui.KeyForward, a.goForward)
 	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, a.back)
@@ -200,7 +222,14 @@ func (a *app) open(r route) {
 	if r == cur {
 		return
 	}
-	a.history, a.forward = append(a.history, cur), nil
+	if a.phone != nil && r.src != cur.src {
+		a.phone.stacks = [4]phoneStack{}
+		a.phone.tab.Set(homeTab)
+		a.phone.section.Set("")
+		a.history, a.forward = nil, nil
+	} else {
+		a.history, a.forward = append(a.history, cur), nil
+	}
 	bump(a.historyRev)
 	a.show(r)
 }
@@ -219,6 +248,9 @@ func (a *app) show(r route) {
 		lib = a.library
 	}
 	a.activate(lib)
+	if a.phone != nil {
+		a.phoneScroll(r)
+	}
 	a.route.Set(r)
 	if r.page == pageSearch {
 		a.query.Set(r.query)
@@ -280,6 +312,16 @@ func (a *app) back() {
 	if a.nowPlaying.Peek() {
 		a.nowPlaying.Set(false)
 		return
+	}
+	if a.phone != nil {
+		if a.phone.section.Peek() != "" {
+			a.phone.section.Set("")
+			return
+		}
+		if len(a.history) == 0 && a.phone.tab.Peek() != homeTab {
+			a.selectPhoneTab(homeTab)
+			return
+		}
 	}
 	if len(a.history) == 0 {
 		return
@@ -424,6 +466,9 @@ const pageGap = 12
 // insets returns the room the bars over a page take at its top and its
 // bottom: pages pad their content by it, and scroll under the bars.
 func (a *app) insets() (top, bottom float32) {
+	if runtime.GOOS == "android" || a.phone != nil {
+		return 0, 0
+	}
 	top = topBar()
 	if runtime.GOOS == "darwin" {
 		// The edge reaches a little below the traffic lights' strip.

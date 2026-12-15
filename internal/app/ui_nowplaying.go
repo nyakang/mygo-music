@@ -2,6 +2,7 @@ package app
 
 import (
 	"math"
+	"runtime"
 	"slices"
 	"time"
 
@@ -504,7 +505,11 @@ func (a *app) nowPlayingView() {
 		// Over the backdrop, which is positioned too: positioned elements
 		// paint over those in the flow.
 		ui.Column().Style(style.Position(style.Absolute), style.Top(0), style.Left(0), style.Right(0), style.Bottom(0)).Children(func() {
-			a.nowPlayingBody(artMemo.Get, tintMemo.Get, accentFn, pointerIn)
+			if runtime.GOOS == "android" || a.phone != nil {
+				a.phonePlayer(artMemo.Get, tintMemo.Get, accentFn)
+			} else {
+				a.nowPlayingBody(artMemo.Get, tintMemo.Get, accentFn, pointerIn)
+			}
 		})
 	})
 }

@@ -83,6 +83,9 @@ func (a *app) searchField() {
 			)
 		}),
 	)
+	if a.phone != nil {
+		field.Style(style.Height(48), style.Radius(14))
+	}
 	field.Children(func() {
 		clearable := ui.NewMemo(func() bool {
 			lib := a.libSig.Get()
@@ -172,7 +175,12 @@ func (a *app) searchField() {
 		// the searches before last.
 		cb.Popup(func(panel ui.Element) {
 			panel.Style(
-				style.Padding(5), style.Gap(1), style.MaxWidth(sidebarWidth+60),
+				style.Padding(5), style.Gap(1), style.MaxWidth(func() style.Length {
+					if a.phone != nil {
+						return style.Fill
+					}
+					return style.Length(sidebarWidth + 60)
+				}),
 				style.Radius(12), style.Background(popColors.fill),
 				style.BorderWidth(0.5), style.BorderColor(popColors.edge),
 				style.Shadow(style.BoxShadow{X: 0, Y: 8, Blur: 24, Spread: -4, Color: style.RGBA(0, 0, 0, 0.2)}),

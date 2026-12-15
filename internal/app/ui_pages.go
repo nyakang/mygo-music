@@ -14,8 +14,6 @@ import (
 	"mygo-music/internal/player"
 )
 
-const pagePad = 40
-
 // columns returns how many cards of at least min DIPs fit across the page
 // (tracked on window size).
 func (a *app) columns(min float32) int {
@@ -130,6 +128,10 @@ func (a *app) homePage() {
 var pickFolders = func(a *app, got func([]string)) {
 	go func() {
 		paths, err := mygoOpenFolders(a)
+		if err != nil {
+			a.post(func() { a.toast.Set(err.Error()) })
+			return
+		}
 		if err == nil && len(paths) > 0 {
 			a.post(func() { got(paths) })
 		}
@@ -614,6 +616,9 @@ func (a *app) trackRow(tracks []music.Track, i int, covers bool, pid string) {
 		style.Hover(style.Background(p.hover)),
 		hoverColor100,
 	).FocusRing(false).Label(tr.Name).ContextMenu(a.songItems(tr, pid))
+	if a.phone != nil {
+		row.Style(style.Height(66), style.Gap(12), style.Padding(0, 8))
+	}
 	row.OnHover(func(in bool) { hovered.Set(in) })
 	if tr.Unavailable {
 		row.Style(style.Opacity(0.42))
@@ -621,6 +626,10 @@ func (a *app) trackRow(tracks []music.Track, i int, covers bool, pid string) {
 	a.wantLike(tr)
 	a.queueLikes(ui.Current())
 	row.Children(func() {
+		if a.phone != nil {
+			a.phoneTrack(tr, pid, playing.Get)
+			return
+		}
 		ui.Box().Style(style.Width(26), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 			ui.Dynamic(func() {
 				switch {
