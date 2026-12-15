@@ -7,6 +7,7 @@ export default ({ command }: { command: string }) => ({
   slug: "mygo-music",
   version: "0.1.27",
   out: "build",
+  android: { minSdk: 26, splash: "#141416" },
   urlSchemes: [command === "dev" ? "mygo-music-dev" : "mygo-music"],
   updates: {
     publicKey: "WzJsOGNIuf6mcEqo5ff8jub+NoQQOEk4JXreLPYjgyQ=",

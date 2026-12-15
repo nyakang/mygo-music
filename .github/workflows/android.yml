@@ -1,0 +1,27 @@
+name: Android
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: oven-sh/setup-bun@v2
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.3.13750724"
+      - run: go tool mygo vet .
+      - run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724" go tool mygo build -platform android/arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyGo-Music-Android-arm64
+          path: build/android/
+          if-no-files-found: error
